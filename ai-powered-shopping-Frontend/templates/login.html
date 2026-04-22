@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}Sign In — Treasure Box{% endblock %}
+
+{% block extra_styles %}
+.auth-page {
+  min-height: calc(100vh - 60px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 40px 16px;
+  background: var(--gray-50);
+}
+
+.auth-card {
+  background: var(--surface);
+  border: 1px solid var(--gray-200);
+  border-radius: 12px;
+  padding: 40px 36px;
+  width: 100%; max-width: 420px;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+/* Purple circle icon at top */
+.auth-card__icon {
+  width: 52px; height: 52px;
+  background: var(--purple);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 20px;
+  color: #fff;
+}
+
+.auth-card__title {
+  font-size: 1.3rem; font-weight: 700;
+  color: var(--gray-900); margin-bottom: 6px;
+}
+
+.auth-card__sub {
+  font-size: .875rem; color: var(--gray-500); margin-bottom: 28px;
+}
+
+/* Toggle tabs: Sign In / Sign Up */
+.auth-tabs {
+  display: flex;
+  background: var(--gray-100);
+  border-radius: 8px;
+  padding: 3px;
+  margin-bottom: 24px;
+}
+.auth-tab {
+  flex: 1; padding: 8px;
+  border: none; background: transparent;
+  border-radius: 6px; font-size: .875rem; font-weight: 500;
+  color: var(--gray-500); cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.auth-tab.active {
+  background: var(--surface);
+  color: var(--gray-900);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Fields */
+.field { text-align: left; margin-bottom: 16px; }
+.field label {
+  display: block; font-size: .8rem; font-weight: 500;
+  color: var(--gray-700); margin-bottom: 6px;
+}
+.field input {
+  width: 100%; height: 42px; padding: 0 12px;
+  border: 1px solid var(--gray-200); border-radius: 8px;
+  font-size: .9rem; color: var(--gray-900);
+  background: var(--gray-50); outline: none;
+  transition: border-color .15s, background .15s;
+}
+.field input:focus { border-color: var(--purple); background: #fff; }
+.field input::placeholder { color: var(--gray-400); }
+.field__error { font-size: .78rem; color: var(--red); margin-top: 4px; }
+
+.btn--sign-in {
+  width: 100%; height: 44px;
+  background: var(--purple); color: #fff;
+  border: none; border-radius: 8px;
+  font-size: .95rem; font-weight: 600;
+  cursor: pointer; margin-bottom: 16px;
+  transition: background .15s;
+}
+.btn--sign-in:hover { background: var(--purple-dark); }
+
+.auth-card__forgot {
+  font-size: .8rem; color: var(--teal); font-weight: 500;
+  display: block; margin-bottom: 20px; cursor: pointer;
+}
+.auth-card__forgot:hover { text-decoration: underline; }
+
+.auth-card__demo {
+  font-size: .78rem; color: var(--gray-400); margin-top: 4px;
+}
+
+/* Sign Up panel (hidden by default) */
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+
+    <div class="auth-card__icon">
+      <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
+        <line x1="3" y1="6" x2="21" y2="6"/>
+        <path d="M16 10a4 4 0 01-8 0"/>
+      </svg>
+    </div>
+
+    <h1 class="auth-card__title">Welcome to Treasure Box</h1>
+    <p class="auth-card__sub">Sign in to your account or create a new one</p>
+
+    {# Tabs #}
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('signin', this)">Sign In</button>
+      <button class="auth-tab" onclick="switchTab('signup', this)">Sign Up</button>
+    </div>
+
+    {# Sign In Panel #}
+    <div class="tab-panel active" id="panel-signin">
+      <form method="post" action="{{ url_for('login') }}" novalidate>
+        {{ form.hidden_tag() if form }}
+
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email"
+                 placeholder="john.doe@example.com"
+                 value="{{ request.form.get('email', '') }}" />
+          {% if form and form.email.errors %}
+            {% for err in form.email.errors %}<p class="field__error">{{ err }}</p>{% endfor %}
+          {% endif %}
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" placeholder="••••••••" />
+          {% if form and form.password.errors %}
+            {% for err in form.password.errors %}<p class="field__error">{{ err }}</p>{% endfor %}
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn--sign-in">Sign In</button>
+      </form>
+
+      <a href="{{ url_for('forgot_password') }}" class="auth-card__forgot">Forgot Password?</a>
+      <p class="auth-card__demo">Demo: Use any email and password to login</p>
+    </div>
+
+    {# Sign Up Panel #}
+    <div class="tab-panel" id="panel-signup">
+      <form method="post" action="{{ url_for('register') }}" novalidate>
+        {{ register_form.hidden_tag() if register_form }}
+
+        <div class="field">
+          <label for="su-username">Username</label>
+          <input type="text" id="su-username" name="username" placeholder="coolshopper" />
+        </div>
+
+        <div class="field">
+          <label for="su-email">Email</label>
+          <input type="email" id="su-email" name="email" placeholder="you@example.com" />
+        </div>
+
+        <div class="field">
+          <label for="su-password">Password</label>
+          <input type="password" id="su-password" name="password" placeholder="At least 8 characters" />
+        </div>
+
+        <div class="field">
+          <label for="su-confirm">Confirm Password</label>
+          <input type="password" id="su-confirm" name="confirm_password" placeholder="Repeat password" />
+        </div>
+
+        <button type="submit" class="btn--sign-in">Create Account</button>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function switchTab(tab, btn) {
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+// Auto-activate sign-up tab if that's where we came from
+{% if active_tab == 'signup' %}switchTab('signup', document.querySelectorAll('.auth-tab')[1]);{% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Toy Store — Shop Online{% endblock %}
+
+{% block extra_styles %}
+
+/* ── SECTION HEADING ── */
+.section-title {
+  font-size: 1.1rem; font-weight: 600;
+  color: var(--gray-900); margin-bottom: 16px;
+}
+
+/* ── HORIZONTAL SCROLL ROW ── */
+.scroll-row {
+  display: flex; gap: 16px;
+  overflow-x: auto; padding-bottom: 8px;
+  scrollbar-width: none;
+  margin-bottom: 40px;
+}
+.scroll-row::-webkit-scrollbar { display: none; }
+
+/* ── PRODUCT CARD (scroll row style) ── */
+.product-card {
+  flex-shrink: 0;
+  width: 260px;
+  background: var(--surface);
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: box-shadow .2s;
+  display: flex; flex-direction: column;
+}
+.product-card:hover { box-shadow: var(--shadow); }
+
+.product-card__img {
+  width: 100%; aspect-ratio: 1;
+  overflow: hidden; background: var(--gray-100);
+  position: relative;
+}
+.product-card__img img { width: 100%; height: 100%; object-fit: cover; }
+.product-card__badge-oos {
+  position: absolute; top: 10px; right: 10px;
+  background: var(--red); color: #fff;
+  font-size: .7rem; font-weight: 700;
+  padding: 3px 8px; border-radius: 4px;
+}
+
+.product-card__body { padding: 12px 14px; flex: 1; }
+.product-card__name {
+  font-size: .9rem; font-weight: 500;
+  color: var(--gray-900); margin-bottom: 6px;
+  line-height: 1.3;
+}
+.product-card__rating {
+  display: flex; align-items: center; gap: 4px;
+  font-size: .8rem; color: var(--gray-500); margin-bottom: 8px;
+}
+.product-card__star { color: var(--yellow); font-size: .85rem; }
+.product-card__price {
+  font-size: 1rem; font-weight: 700; color: var(--gray-900);
+}
+
+.product-card__footer { padding: 0 14px 14px; }
+.btn--add-cart {
+  width: 100%; height: 38px;
+  background: var(--purple); color: #fff;
+  border: none; border-radius: 6px;
+  font-size: .85rem; font-weight: 500;
+  cursor: pointer; transition: background .15s;
+}
+.btn--add-cart:hover { background: var(--purple-dark); }
+.btn--add-cart:disabled { background: var(--gray-200); color: var(--gray-400); cursor: not-allowed; }
+
+/* ── CATEGORY GRID ── */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 40px;
+}
+.category-card {
+  background: var(--surface);
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+  padding: 28px 16px;
+  text-align: center;
+  font-size: .875rem; font-weight: 500;
+  color: var(--gray-700);
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.category-card:hover { border-color: var(--purple); background: var(--purple-light); color: var(--purple); }
+
+/* ── POPULAR ITEMS GRID ── */
+.popular-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 40px;
+}
+/* popular cards use same .product-card but fill full width */
+.popular-grid .product-card { width: auto; flex-shrink: unset; }
+
+@media (max-width: 1024px) {
+  .category-grid { grid-template-columns: repeat(3, 1fr); }
+  .popular-grid  { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 640px) {
+  .category-grid { grid-template-columns: repeat(2, 1fr); }
+  .popular-grid  { grid-template-columns: repeat(2, 1fr); }
+}
+{% endblock %}
+
+{% block content %}
+
+{# ── FEATURED / RECOMMENDED ROW ── #}
+{% if featured_products %}
+<h2 class="section-title">Recommended For You</h2>
+<div class="scroll-row">
+  {% for product in featured_products %}
+  {% include "partials/product_card.html" %}
+  {% endfor %}
+</div>
+{% endif %}
+
+{# ── CATEGORY GRID ── #}
+<h2 class="section-title">Suggested Categories for You</h2>
+<div class="category-grid">
+  {% for cat in categories %}
+  <a href="{{ url_for('products', category=cat.slug) }}" class="category-card">
+    {{ cat.name }}
+  </a>
+  {% endfor %}
+</div>
+
+{# ── POPULAR ITEMS ── #}
+<h2 class="section-title">Popular Items</h2>
+<div class="popular-grid">
+  {% for product in popular_products %}
+  {% include "partials/product_card.html" %}
+  {% endfor %}
+</div>
+
+{% endblock %}

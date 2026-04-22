@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}Search Products — Treasure Box{% endblock %}
+
+{% block extra_styles %}
+.search-page__header { margin-bottom: 24px; }
+.search-page__title { font-size: 1.5rem; font-weight: 700; color: var(--gray-900); margin-bottom: 4px; }
+.search-page__sub   { font-size: .875rem; color: var(--gray-500); }
+
+/* Search bar */
+.search-bar {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--gray-100);
+  border: 1px solid var(--gray-200);
+  border-radius: 8px;
+  padding: 0 14px; height: 44px;
+  margin-bottom: 16px;
+  max-width: 100%;
+}
+.search-bar svg { color: var(--purple); flex-shrink: 0; }
+.search-bar input {
+  flex: 1; border: none; background: transparent;
+  font-size: .9rem; color: var(--gray-900); outline: none;
+}
+.search-bar input::placeholder { color: var(--gray-400); }
+
+/* Filter row */
+.filter-row {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 16px; margin-bottom: 20px;
+}
+.filter-group label {
+  display: block; font-size: .8rem; font-weight: 500;
+  color: var(--gray-700); margin-bottom: 6px;
+}
+.filter-group select {
+  width: 100%; height: 42px; padding: 0 36px 0 12px;
+  border: 1px solid var(--gray-200); border-radius: 8px;
+  font-size: .875rem; color: var(--gray-900);
+  background: var(--gray-50) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  -webkit-appearance: none; appearance: none;
+  outline: none; cursor: pointer;
+}
+.filter-group select:focus { border-color: var(--purple); }
+
+/* Count line */
+.results-count {
+  font-size: .875rem; color: var(--gray-500);
+  margin-bottom: 20px;
+}
+.results-count strong { color: var(--gray-900); font-weight: 600; }
+
+/* Product grid */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+/* Product card — same component, full width in grid */
+.product-card { width: auto; }
+
+/* Category chip above name (on grid cards) */
+.product-card__category {
+  font-size: .72rem; font-weight: 500;
+  color: var(--purple); margin-bottom: 4px;
+  text-transform: capitalize;
+}
+
+/* Pagination */
+.pagination {
+  display: flex; justify-content: center; align-items: center;
+  gap: 6px; margin-top: 40px;
+}
+.pagination a, .pagination span {
+  width: 34px; height: 34px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: .825rem; font-weight: 500;
+  border: 1px solid var(--gray-200);
+  background: var(--surface);
+  transition: border-color .12s;
+}
+.pagination a:hover { border-color: var(--purple); color: var(--purple); }
+.pagination span.current { background: var(--purple); color: #fff; border-color: var(--purple); }
+.pagination .nav-btn { width: auto; padding: 0 12px; }
+
+/* No results */
+.no-results {
+  text-align: center; padding: 80px 20px;
+  color: var(--gray-400);
+}
+.no-results h3 { font-size: 1rem; color: var(--gray-700); margin-bottom: 6px; }
+
+@media (max-width: 1024px) { .product-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px)  { .product-grid { grid-template-columns: repeat(2, 1fr); } .filter-row { grid-template-columns: 1fr; } }
+{% endblock %}
+
+{% block content %}
+
+<div class="search-page__header">
+  <h1 class="search-page__title">Search Products</h1>
+  <p class="search-page__sub">Find exactly what you're looking for</p>
+</div>
+
+{# Search + filters form #}
+<form method="get" action="{{ url_for('products') }}" id="search-form">
+  <div class="search-bar">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+    </svg>
+    <input
+      type="text" name="q"
+      placeholder="Search products..."
+      value="{{ request.args.get('q', '') }}"
+      autofocus
+    />
+  </div>
+
+  <div class="filter-row">
+    <div class="filter-group">
+      <label for="category-select">Category</label>
+      <select id="category-select" name="category" onchange="this.form.submit()">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+        <option value="{{ cat.slug }}" {{ 'selected' if request.args.get('category') == cat.slug }}>
+          {{ cat.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="sort-select">Sort By</label>
+      <select id="sort-select" name="sort" onchange="this.form.submit()">
+        <option value="name"       {{ 'selected' if sort == 'name' }}>Name</option>
+        <option value="price_asc"  {{ 'selected' if sort == 'price_asc' }}>Price: Low to High</option>
+        <option value="price_desc" {{ 'selected' if sort == 'price_desc' }}>Price: High to Low</option>
+        <option value="rating"     {{ 'selected' if sort == 'rating' }}>Top Rated</option>
+        <option value="newest"     {{ 'selected' if sort == 'newest' }}>Newest</option>
+      </select>
+    </div>
+  </div>
+</form>
+
+<p class="results-count">
+  <strong>{{ total_count }}</strong> product{{ 's' if total_count != 1 }} found
+</p>
+
+{% if products %}
+  <div class="product-grid">
+    {% for product in products %}
+    {# Inline card with category label #}
+    <article class="product-card">
+      <a href="{{ url_for('product_detail', slug=product.slug) }}" class="product-card__img">
+        <img
+          src="{{ product.image_url or url_for('static', filename='img/placeholder.jpg') }}"
+          alt="{{ product.name }}" loading="lazy"
+        />
+        {% if not product.in_stock %}
+          <span class="product-card__badge-oos">Out of Stock</span>
+        {% endif %}
+      </a>
+      <div class="product-card__body">
+        <p class="product-card__category">{{ product.category.name }}</p>
+        <p class="product-card__name">{{ product.name }}</p>
+        <div class="product-card__rating">
+          <span class="product-card__star">★</span>
+          {{ "%.1f"|format(product.rating) }}
+          <span>({{ product.review_count }})</span>
+        </div>
+        <p class="product-card__price">${{ "%.2f"|format(product.price) }}</p>
+      </div>
+      <div class="product-card__footer">
+        <form method="post" action="{{ url_for('cart_add', product_id=product.id) }}">
+          {{ csrf_token() }}
+          <input type="hidden" name="quantity" value="1" />
+          <button type="submit" class="btn--add-cart" {{ 'disabled' if not product.in_stock }}>
+            Add to Cart
+          </button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  {# Pagination #}
+  {% if pages > 1 %}
+  <nav class="pagination">
+    {% if page > 1 %}
+      <a class="nav-btn" href="{{ url_for('products', **dict(request.args, page=page-1)) }}">← Prev</a>
+    {% endif %}
+    {% for p in range(1, pages+1) %}
+      {% if p == page %}
+        <span class="current">{{ p }}</span>
+      {% elif p == 1 or p == pages or (p >= page-2 and p <= page+2) %}
+        <a href="{{ url_for('products', **dict(request.args, page=p)) }}">{{ p }}</a>
+      {% elif p == page-3 or p == page+3 %}
+        <span>…</span>
+      {% endif %}
+    {% endfor %}
+    {% if page < pages %}
+      <a class="nav-btn" href="{{ url_for('products', **dict(request.args, page=page+1)) }}">Next →</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+
+{% else %}
+  <div class="no-results">
+    <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="margin:0 auto 16px;display:block;color:var(--gray-300)">
+      <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+    </svg>
+    <h3>No products found</h3>
+    <p>Try a different search term or <a href="{{ url_for('products') }}" style="color:var(--purple)">browse all products</a>.</p>
+  </div>
+{% endif %}
+
+{% endblock %}

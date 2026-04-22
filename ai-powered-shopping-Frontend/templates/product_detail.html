@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — Treasure Box{% endblock %}
+
+{% block extra_styles %}
+.detail-layout {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 48px; align-items: start;
+}
+
+/* Image */
+.detail-image {
+  border-radius: 12px; overflow: hidden;
+  background: var(--gray-100); aspect-ratio: 1;
+}
+.detail-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Right panel */
+.detail-info { padding-top: 8px; }
+
+.detail-category-badge {
+  display: inline-block;
+  background: var(--teal); color: #fff;
+  font-size: .72rem; font-weight: 600;
+  padding: 3px 10px; border-radius: 4px;
+  margin-bottom: 12px; text-transform: capitalize;
+}
+
+.detail-name {
+  font-size: 1.75rem; font-weight: 700;
+  color: var(--gray-900); line-height: 1.2;
+  margin-bottom: 10px;
+}
+
+.detail-rating {
+  display: flex; align-items: center; gap: 6px;
+  margin-bottom: 16px; font-size: .9rem; color: var(--gray-500);
+}
+.detail-stars { color: var(--yellow); font-size: 1rem; letter-spacing: 1px; }
+.detail-rating a { color: var(--teal); font-weight: 500; }
+
+.detail-divider { height: 1px; background: var(--gray-200); margin: 16px 0; }
+
+.detail-price {
+  font-size: 1.8rem; font-weight: 700;
+  color: var(--gray-900); margin-bottom: 12px;
+}
+
+.detail-desc {
+  font-size: .875rem; line-height: 1.65;
+  color: var(--gray-700); margin-bottom: 20px;
+}
+
+/* Quantity row */
+.qty-row {
+  display: flex; align-items: center; gap: 16px; margin-bottom: 20px;
+}
+.qty-label { font-size: .875rem; color: var(--gray-700); font-weight: 500; }
+.qty-control {
+  display: flex; align-items: center;
+  border: 1px solid var(--gray-200); border-radius: 6px; overflow: hidden;
+}
+.qty-control button {
+  width: 34px; height: 34px; background: none; border: none;
+  font-size: 1.1rem; cursor: pointer; color: var(--gray-700);
+  transition: background .1s;
+}
+.qty-control button:hover { background: var(--gray-100); }
+.qty-control input {
+  width: 44px; height: 34px; border: none;
+  text-align: center; font-size: .9rem; font-weight: 600;
+  color: var(--gray-900); outline: none; background: #fff;
+  border-left: 1px solid var(--gray-200); border-right: 1px solid var(--gray-200);
+}
+
+/* CTA buttons */
+.cta-row { display: flex; gap: 12px; margin-bottom: 24px; }
+.btn--add-cart-lg {
+  flex: 1; height: 48px;
+  background: var(--purple); color: #fff;
+  border: none; border-radius: 8px;
+  font-size: .95rem; font-weight: 600;
+  cursor: pointer; transition: background .15s;
+}
+.btn--add-cart-lg:hover { background: var(--purple-dark); }
+.btn--buy-now {
+  padding: 0 24px; height: 48px;
+  background: #fff; color: var(--gray-900);
+  border: 1px solid var(--gray-200); border-radius: 8px;
+  font-size: .95rem; font-weight: 600;
+  cursor: pointer; transition: border-color .15s;
+  white-space: nowrap;
+}
+.btn--buy-now:hover { border-color: var(--gray-400); }
+
+/* Trust badges */
+.trust-badges { display: flex; flex-direction: column; gap: 14px; }
+.trust-badge { display: flex; align-items: flex-start; gap: 12px; }
+.trust-badge__icon {
+  width: 20px; height: 20px; color: var(--gray-500);
+  flex-shrink: 0; margin-top: 1px;
+}
+.trust-badge__text strong { display: block; font-size: .875rem; color: var(--gray-900); font-weight: 600; }
+.trust-badge__text span   { font-size: .8rem; color: var(--gray-500); }
+
+@media (max-width: 760px) { .detail-layout { grid-template-columns: 1fr; } }
+{% endblock %}
+
+{% block content %}
+
+<div class="detail-layout">
+
+  {# ── IMAGE ── #}
+  <div class="detail-image">
+    <img
+      src="{{ product.image_url or url_for('static', filename='img/placeholder.jpg') }}"
+      alt="{{ product.name }}"
+    />
+  </div>
+
+  {# ── INFO ── #}
+  <div class="detail-info">
+    <span class="detail-category-badge">{{ product.category.name }}</span>
+
+    <h1 class="detail-name">{{ product.name }}</h1>
+
+    <div class="detail-rating">
+      <span class="detail-stars">
+        {% for i in range(5) %}{{ '★' if i < product.rating|round|int else '☆' }}{% endfor %}
+      </span>
+      {{ "%.1f"|format(product.rating) }}
+      <a href="#reviews">({{ product.review_count }} reviews)</a>
+    </div>
+
+    <div class="detail-divider"></div>
+
+    <p class="detail-price">${{ "%.2f"|format(product.price) }}</p>
+
+    <p class="detail-desc">{{ product.description }}</p>
+
+    <div class="detail-divider"></div>
+
+    {# Quantity #}
+    <form method="post" action="{{ url_for('cart_add', product_id=product.id) }}" id="add-form">
+      {{ csrf_token() }}
+      <div class="qty-row">
+        <span class="qty-label">Quantity:</span>
+        <div class="qty-control">
+          <button type="button" onclick="adj(-1)">-</button>
+          <input type="number" id="qty" name="quantity" value="1" min="1" max="{{ product.stock }}" />
+          <button type="button" onclick="adj(1)">+</button>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button type="submit" class="btn--add-cart-lg" {{ 'disabled' if not product.in_stock }}>Add to Cart</button>
+        <button type="submit" name="buy_now" value="1" class="btn--buy-now" {{ 'disabled' if not product.in_stock }}>Buy Now</button>
+      </div>
+    </form>
+
+    <div class="detail-divider"></div>
+
+    {# Trust badges #}
+    <div class="trust-badges">
+      <div class="trust-badge">
+        <svg class="trust-badge__icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
+        </svg>
+        <div class="trust-badge__text">
+          <strong>Free Shipping</strong>
+          <span>On orders over $50</span>
+        </div>
+      </div>
+      <div class="trust-badge">
+        <svg class="trust-badge__icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        <div class="trust-badge__text">
+          <strong>2 Year Warranty</strong>
+          <span>Full coverage included</span>
+        </div>
+      </div>
+      <div class="trust-badge">
+        <svg class="trust-badge__icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/>
+        </svg>
+        <div class="trust-badge__text">
+          <strong>30 Day Returns</strong>
+          <span>No questions asked</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function adj(d) {
+  const inp = document.getElementById('qty');
+  let v = parseInt(inp.value) + d;
+  v = Math.max(1, Math.min({{ product.stock or 99 }}, v));
+  inp.value = v;
+}
+</script>
+
+{% endblock %}
